@@ -1,5 +1,311 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>우리 반 보드게임 영상 놀이터</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 10%,#fff0c2,transparent 33%),linear-gradient(135deg,#e3f5ff,#f8edff);font-family:system-ui,'Malgun Gothic',sans-serif;color:#243151}header{text-align:center;padding:38px 16px 25px;background:linear-gradient(120deg,#d4f4ff,#fff5bd,#f7dfff);border-bottom:5px solid white}h1{font-size:clamp(30px,5vw,58px);margin:10px 0;letter-spacing:-.06em;color:#443278}header p{font-size:20px;margin:8px}nav{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;padding:20px}button{font:inherit;font-weight:800;border:2px solid #fff;background:#fff;color:#443278;padding:11px 17px;border-radius:30px;cursor:pointer}button.active{background:#443278;color:white}main{max-width:1250px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px;padding:0 22px 30px}article{border:4px solid white;border-radius:25px;overflow:hidden;background:var(--tint);box-shadow:0 7px 18px #544b7322;display:flex;flex-direction:column}article[hidden]{display:none}.art{height:135px;background-size:cover;background-position:center}.body{padding:17px;display:flex;flex:1;flex-direction:column}.tag{font-weight:800;font-size:14px;color:#51416c}h2{font-size:clamp(25px,3vw,32px);margin:6px 0;letter-spacing:-.06em}p{line-height:1.5;margin:4px 0 12px;font-size:17px}small{font-size:14px;margin:0 0 12px;color:#44405a}.play{display:block;text-align:center;text-decoration:none;background:#493878;color:white;font-weight:800;font-size:19px;padding:13px 5px;border-radius:14px;margin-top:auto}.play:hover{background:#6849ac}aside{font-size:13px;margin-top:10px;line-height:1.5}footer{text-align:center;padding:10px 20px 35px;font-weight:700}button:focus-visible,a:focus-visible{outline:3px solid #e04b22;outline-offset:3px}
-main{padding-top:28px}.art{background-repeat:no-repeat}.art img{width:100%;height:100%;object-fit:cover} .teacher{color:#51416c;font-size:14px} .error{padding:25px;grid-column:1/-1} .teacher-link{display:inline-block;margin:10px 0 0;padding:10px 18px;border:1px solid #cec2e8;border-radius:12px;background:#fff;color:#51416c;text-decoration:none;font-size:15px;font-weight:700}.teacher-link:hover{background:#eee5ff;text-decoration:underline}</style></head><body><header><div style="font-size:42px">🎲 🧩 🎨</div><h1>우리 반 보드게임 영상 놀이터</h1><p>보고, 배우고, 친구와 함께 도전해요!</p><p style="font-size:16px">게임을 고르고 영상 버튼을 눌러 주세요.</p></header><main id="games"></main><footer>💛 이기는 것보다 함께하는 것이 중요해요!<p style="font-size:13px;font-weight:400">영상은 외부 사이트에서 열립니다. 선생님은 수업 전 영상과 광고, 학교 인터넷 접속 여부를 확인해 주세요.</p><a class="teacher-link" href="admin.html">⚙️ 교사용 보드게임 관리 화면</a></footer><script src="games.js"></script><script>
-const root=document.getElementById('games');function el(tag,text,cls){const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x}function safeURL(v){try{const u=new URL(v);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
-if(!Array.isArray(window.BOARD_GAMES)){root.append(el('p','games.js 파일을 같은 폴더에 넣어 주세요.','error'))}else{const items=[...BOARD_GAMES].sort((a,b)=>a.name.localeCompare(b.name,'ko',{ignorePunctuation:true}));for(const g of items){const a=el('article');a.style.setProperty('--tint',g.tint||'#e8efff');const art=el('div','','art');if(g.art&&g.art.startsWith('data:image/')){const img=el('img');img.src=g.art;img.alt='';art.append(img)}a.append(art);const body=el('div','','body');body.append(el('span',g.tag,'tag'),el('h2',g.name),el('p',g.desc),el('small',g.source));const url=safeURL(g.url);if(url){const link=el('a',g.button||'▶ 규칙 영상 보기','play');link.href=url;link.target='_blank';link.rel='noopener noreferrer';body.append(link)}else{body.append(el('p','영상 준비 중'))}if(g.note)body.append(el('aside',g.note));a.append(body);root.append(a)}}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 반 보드게임 영상 놀이터</title>
+  <style>
+    :root{
+      --bg1:#fff7cf;
+      --bg2:#e8f8ff;
+      --ink:#3b2e66;
+      --card:#ffffff;
+      --accent:#ff6ea8;
+      --shadow:0 12px 24px rgba(74,50,112,.14);
+      --radius:28px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Arial Rounded MT Bold","Trebuchet MS","Noto Sans KR",system-ui,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, #ffe07d 0, #ffe07d 6%, transparent 6.2%),
+        radial-gradient(circle at 90% 12%, #8fe0ff 0, #8fe0ff 6%, transparent 6.2%),
+        radial-gradient(circle at 15% 85%, #ff96c9 0, #ff96c9 7%, transparent 7.2%),
+        linear-gradient(180deg,#dff7ff 0%, #fff7d8 45%, #ffeef7 100%);
+      min-height:100vh;
+    }
+    .wrap{max-width:1400px;margin:0 auto;padding:22px 18px 36px}
+    .hero{
+      background:rgba(255,255,255,.72);
+      border:4px solid #fff;
+      border-radius:36px;
+      box-shadow:var(--shadow);
+      padding:22px 20px 18px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .hero:before,.hero:after{
+      content:"";position:absolute;border-radius:999px;opacity:.28;z-index:0;
+    }
+    .hero:before{width:180px;height:180px;background:#ffe174;left:-40px;top:-60px}
+    .hero:after{width:220px;height:220px;background:#9fe7ff;right:-55px;bottom:-85px}
+    .hero > *{position:relative;z-index:1}
+    h1{
+      margin:6px 0 8px;
+      font-size:clamp(2rem,4.4vw,4rem);
+      line-height:1.05;
+      letter-spacing:-.03em;
+      color:#6b48d7;
+      text-shadow:0 3px 0 #fff, 0 7px 0 rgba(255,255,255,.45);
+    }
+    .subtitle{
+      display:inline-block;
+      padding:10px 16px;
+      border-radius:999px;
+      background:#ffef8a;
+      color:#784500;
+      font-weight:800;
+      font-size:clamp(.95rem,2vw,1.25rem);
+      box-shadow:0 6px 0 rgba(255,212,84,.5);
+      margin-top:6px;
+    }
+    .helper{
+      margin:16px auto 0;
+      background:#ffffff;
+      border-radius:999px;
+      display:inline-flex;gap:10px;align-items:center;
+      padding:10px 16px;
+      box-shadow:0 6px 16px rgba(77,49,116,.12);
+      font-size:clamp(.9rem,1.8vw,1.08rem);
+      font-weight:700;
+      color:#5d4a92;
+    }
+    .status-box{
+      margin:18px 0 8px;
+      display:flex;justify-content:center;gap:12px;flex-wrap:wrap;
+    }
+    .chip{
+      background:#fff;border-radius:999px;padding:10px 14px;font-weight:800;
+      box-shadow:0 6px 14px rgba(73,48,112,.10);
+      font-size:.98rem;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:18px;
+      margin-top:24px;
+    }
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.9));
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      border:4px solid rgba(255,255,255,.9);
+      display:flex;flex-direction:column;
+      min-height:290px;
+      position:relative;
+      isolation:isolate;
+    }
+    .card:before{
+      content:"";
+      position:absolute; inset:0;
+      background:var(--bg-art, linear-gradient(135deg,#ffd56f,#ffa6c9 60%,#90e7ff));
+      opacity:.24;
+      z-index:-2;
+    }
+    .card:after{
+      content:"";
+      position:absolute; inset:12px;
+      border-radius:24px;
+      border:2px dashed rgba(255,255,255,.55);
+      z-index:-1;
+    }
+    .card-top{
+      padding:18px 16px 8px;
+      min-height:148px;
+      display:flex;align-items:center;justify-content:center;
+      text-align:center;
+      position:relative;
+    }
+    .deco{
+      position:absolute; font-size:1.4rem; opacity:.9; filter:drop-shadow(0 2px 0 rgba(255,255,255,.8));
+    }
+    .d1{left:16px;top:12px}
+    .d2{right:16px;top:14px}
+    .d3{left:22px;bottom:12px}
+    .d4{right:20px;bottom:12px}
+    .game-title{
+      font-size:clamp(2rem,3.5vw,3rem);
+      font-weight:900;
+      line-height:1.02;
+      letter-spacing:-.05em;
+      color:var(--title,#6b49d5);
+      text-shadow:
+        -2px -2px 0 #fff,
+        2px -2px 0 #fff,
+        -2px 2px 0 #fff,
+        2px 2px 0 #fff,
+        0 8px 16px rgba(78,45,121,.18);
+      transform:rotate(var(--rotate,0deg));
+      padding:10px 8px;
+      word-break:keep-all;
+    }
+    .name-style-ribbon .game-title{background:#fff8; border-radius:18px;}
+    .name-style-outline .game-title{letter-spacing:-.08em;}
+    .name-style-badge .game-title{background:#fff; border:4px solid #fff; border-radius:999px; padding:12px 20px; display:inline-block;}
+    .meta{
+      padding:0 16px 16px;
+      display:flex; flex-direction:column; gap:10px; flex:1;
+    }
+    .tag{
+      align-self:flex-start;
+      background:#fff;
+      border-radius:999px;
+      padding:8px 12px;
+      font-weight:900;
+      font-size:.94rem;
+      color:#6b4bbd;
+      box-shadow:0 5px 12px rgba(76,50,114,.1);
+    }
+    .desc{
+      font-size:1rem;
+      line-height:1.45;
+      margin:0;
+      color:#4b3b7b;
+      font-weight:700;
+    }
+    .btn{
+      display:block;
+      text-align:center;
+      text-decoration:none;
+      margin-top:auto;
+      background:linear-gradient(135deg,#7e6bff,#ff6daa);
+      color:white;
+      padding:14px 16px;
+      border-radius:18px;
+      font-weight:900;
+      font-size:1.03rem;
+      box-shadow:0 8px 16px rgba(126,107,255,.26);
+    }
+    .btn:hover{filter:brightness(1.05)}
+    .empty{
+      margin:28px auto 8px;
+      max-width:780px;
+      background:#fff;
+      border-radius:30px;
+      box-shadow:var(--shadow);
+      padding:32px 24px;
+      text-align:center;
+      display:none;
+    }
+    .empty h2{font-size:2rem;margin:0 0 12px;color:#6d4cd6}
+    .empty p{font-size:1.15rem;line-height:1.7;margin:0;color:#4f4281;font-weight:700}
+    footer{
+      margin-top:28px;
+      text-align:center;
+      background:rgba(255,255,255,.75);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+    footer p{margin:6px 0;font-weight:800;color:#5b4f8b}
+    .teacher-link{
+      display:inline-block;
+      margin-top:10px;
+      text-decoration:none;
+      background:#fff;
+      color:#5e49a1;
+      font-weight:900;
+      padding:12px 18px;
+      border-radius:999px;
+      box-shadow:0 6px 12px rgba(73,48,112,.12);
+    }
+    @media (max-width:640px){
+      .card{min-height:260px}
+      .card-top{min-height:126px}
+      .desc{font-size:.95rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>🎲 우리 반 보드게임<br>영상 놀이터 🎬</h1>
+      <div class="subtitle">보고, 배우고, 친구와 함께 도전해요!</div>
+      <div class="helper">💡 선생님이 공개한 보드게임만 아래에 보여요.</div>
+      <div class="status-box">
+        <div class="chip" id="visibleCount">공개된 보드게임 0개</div>
+        <div class="chip">💛 이기는 것보다 함께하는 것이 중요해요!</div>
+      </div>
+    </section>
+
+    <section id="gameGrid" class="grid"></section>
+
+    <section id="emptyBox" class="empty">
+      <h2>🔒 아직 공개된 보드게임이 없어요</h2>
+      <p>선생님이 오늘의 보드게임을 하나씩 열어 주실 거예요.<br>조금만 기다렸다가 다시 들어와 보세요!</p>
+    </section>
+
+    <footer>
+      <p>영상은 새 창에서 열려요. 링크가 바뀌면 선생님께 알려 주세요.</p>
+      <p>보드게임 이름을 눌러서 오늘 배울 게임을 찾아보세요!</p>
+      <a class="teacher-link" href="admin.html">⚙️ 교사용 보드게임 관리 화면</a>
+    </footer>
+  </div>
+
+  <script src="games.js"></script>
+  <script>
+    const grid = document.getElementById('gameGrid');
+    const emptyBox = document.getElementById('emptyBox');
+    const visibleCount = document.getElementById('visibleCount');
+
+    const themeMap = {
+      candy:['🍭','✨','🎈','🩷'],
+      water:['🌊','🐙','💦','⭐'],
+      space:['🚀','🪐','⭐','🌌'],
+      firework:['🎆','✨','🎇','🌟'],
+      maze:['🧭','🏰','🗝️','➰'],
+      mine:['⛏️','💎','🪙','🕯️'],
+      paper:['📄','🦒','🐘','🌿'],
+      story:['🌙','☁️','🐋','🎈'],
+      letter:['💌','💕','👑','🌹'],
+      royal:['👑','💎','🏰','✨'],
+      historic:['🇰🇷','📜','🌟','🎖️'],
+      animal:['🦓','🦒','🐼','🎉'],
+      heart:['🧶','💛','🫶','💬'],
+      blocks:['🧱','🗣️','🔷','🔶'],
+      numbers:['🔢','➕','⭐','📝'],
+      card:['🃏','🎴','✨','🎯'],
+      coops:['🤝','💫','✅','🎲'],
+      landscape:['🏞️','🏰','🧩','🌳']
+    };
+
+    function cardHTML(game){
+      const deco = themeMap[game.theme] || ['✨','🎲','⭐','🎈'];
+      return `
+      <article class="card name-style-${game.titleStyle || 'outline'}" style="--bg-art:${game.bg || 'linear-gradient(135deg,#ffd66f,#ff9fcf,#8fe5ff)'};--title:${game.titleColor || '#6d4cd6'};--rotate:${game.rotate || 0}deg">
+        <div class="card-top">
+          <span class="deco d1">${deco[0]}</span>
+          <span class="deco d2">${deco[1]}</span>
+          <span class="deco d3">${deco[2]}</span>
+          <span class="deco d4">${deco[3]}</span>
+          <div class="game-title">${game.name}</div>
+        </div>
+        <div class="meta">
+          <div class="tag">${game.category || '보드게임'}</div>
+          <p class="desc">${game.description || ''}</p>
+          <a class="btn" target="_blank" rel="noopener noreferrer" href="${game.link}">▶ 설명 영상 보러 가기</a>
+        </div>
+      </article>`;
+    }
+
+    function render(){
+      const games = (window.BOARD_GAMES || [])
+        .filter(g => g.visible)
+        .sort((a,b) => a.name.localeCompare(b.name, 'ko'));
+      visibleCount.textContent = `공개된 보드게임 ${games.length}개`;
+      if(!games.length){
+        grid.innerHTML = '';
+        emptyBox.style.display = 'block';
+        return;
+      }
+      emptyBox.style.display = 'none';
+      grid.innerHTML = games.map(cardHTML).join('');
+    }
+    render();
+  </script>
+</body>
+</html>
