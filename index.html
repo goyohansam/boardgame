@@ -246,7 +246,11 @@
     </footer>
   </div>
 
-  <script src="games.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>window.BOARD_GAMES=[];</script>
   <script>
     const grid = document.getElementById('gameGrid');
     const emptyBox = document.getElementById('emptyBox');
@@ -273,21 +277,23 @@
       landscape:['🏞️','🏰','🧩','🌳']
     };
 
+    function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function safeLink(v){try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?esc(u.href):'#';}catch{return '#';}}
     function cardHTML(game){
       const deco = themeMap[game.theme] || ['✨','🎲','⭐','🎈'];
       return `
-      <article class="card name-style-${game.titleStyle || 'outline'}" style="--bg-art:${game.bg || 'linear-gradient(135deg,#ffd66f,#ff9fcf,#8fe5ff)'};--title:${game.titleColor || '#6d4cd6'};--rotate:${game.rotate || 0}deg">
+      <article class="card name-style-${esc(game.titleStyle || 'outline')}" style="--bg-art:${esc(game.bg || 'linear-gradient(135deg,#ffd66f,#ff9fcf,#8fe5ff)')};--title:${esc(game.titleColor || '#6d4cd6')};--rotate:${Number(game.rotate)||0}deg">
         <div class="card-top">
           <span class="deco d1">${deco[0]}</span>
           <span class="deco d2">${deco[1]}</span>
           <span class="deco d3">${deco[2]}</span>
           <span class="deco d4">${deco[3]}</span>
-          <div class="game-title">${game.name}</div>
+          <div class="game-title">${esc(game.name)}</div>
         </div>
         <div class="meta">
-          <div class="tag">${game.category || '보드게임'}</div>
-          <p class="desc">${game.description || ''}</p>
-          <a class="btn" target="_blank" rel="noopener noreferrer" href="${game.link}">▶ 설명 영상 보러 가기</a>
+          <div class="tag">${esc(game.category || '보드게임')}</div>
+          <p class="desc">${esc(game.description || '')}</p>
+          <a class="btn" target="_blank" rel="noopener noreferrer" href="${safeLink(game.link)}">▶ 설명 영상 보러 가기</a>
         </div>
       </article>`;
     }
@@ -305,7 +311,13 @@
       emptyBox.style.display = 'none';
       grid.innerHTML = games.map(cardHTML).join('');
     }
-    render();
+    try {
+      firebase.initializeApp(window.FIREBASE_CONFIG);
+      firebase.database().ref('publicGames').on('value', snapshot => {
+        window.BOARD_GAMES = Object.values(snapshot.val() || {});
+        render();
+      }, error => { visibleCount.textContent = '연결 오류: 선생님께 알려 주세요.'; });
+    } catch(error) { visibleCount.textContent = 'Firebase 설정이 필요해요.'; }
   </script>
 </body>
 </html>

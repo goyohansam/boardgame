@@ -48,10 +48,11 @@
   <div class="wrap" id="authWrap">
     <div class="auth">
       <h1>⚙️ 교사용 관리 화면</h1>
-      <p class="sub">인증번호를 입력해야 관리 화면으로 들어갈 수 있어요.</p>
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="인증번호 4자리 입력" maxlength="4" />
+      <p class="sub" id="loginHelp">Firebase 연결 확인 중...</p>
+      <div id="uidBox" hidden><p>최초 등록: 아래 UID를 복사하여 Firebase 보안 규칙에 등록하세요.</p><input id="uidValue" readonly aria-label="교사용 UID" /><button class="secondary" onclick="copyUid()">UID 복사</button></div>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="인증번호 4자리" disabled />
       <div class="row" style="justify-content:center; margin-top:6px;">
-        <button class="primary" onclick="unlock()">들어가기</button>
+        <button id="unlockButton" class="primary" onclick="unlock()" disabled>들어가기</button>
         <a class="btn secondary" href="index.html">학생용 화면으로 돌아가기</a>
       </div>
       <p id="authMsg" class="hint"></p>
@@ -74,14 +75,12 @@
       <div class="stats" id="statsBar"></div>
 
       <div class="notice">
-        1) 여기서 수정한 뒤 <b>games.js 다운로드</b>를 누르세요.<br>
-        2) 깃허브 저장소에 <b>games.js 파일만 다시 업로드</b>하면 학생용 화면에 반영됩니다.<br>
-        3) 정적 웹페이지라서 여기서 바꾼 내용이 바로 모든 학생 기기에 자동 저장되지는 않습니다.
+        공개/숨김, 링크 변경 후 <b>서버에 저장</b>을 누르면 학생 화면에 바로 반영됩니다. 깃허브에 다시 업로드할 필요가 없습니다.<br><span id="saveStatus" role="status">데이터 연결 대기 중</span>
       </div>
 
       <div class="toolbar">
         <div class="row">
-          <button class="primary" onclick="downloadGames()">📥 변경된 games.js 다운로드</button>
+          <button class="primary" onclick="saveGames()">💾 서버에 저장</button>
           <button class="secondary" onclick="hideAll()">전체 숨기기</button>
           <button class="secondary" onclick="showAll()">전체 공개</button>
           <button class="secondary" onclick="sortNow()">가나다순 다시 정렬</button>
@@ -95,37 +94,63 @@
     </div>
   </div>
 
-  <script src="games.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+
   <script>
-    const CORRECT_PIN = '2026';
-    let games = JSON.parse(JSON.stringify(window.BOARD_GAMES || []));
+    let db, auth, ready=false, dirty=false; const status = document.getElementById('saveStatus');
+    let games = [];
     const categoryOptions = ['학급 전체 활동','짧은 순환 활동','한 차시 집중 활동','협력 게임','추리 게임','전략 게임','소통 게임','상상력 게임','역사 게임','기타'];
     const themeOptions = ['candy','water','space','firework','maze','mine','paper','story','letter','royal','historic','animal','heart','blocks','numbers','card','coops','landscape'];
     const gameList = document.getElementById('gameList');
     const statsBar = document.getElementById('statsBar');
 
-    function unlock(){
-      const pin = document.getElementById('pinInput').value.trim();
-      const msg = document.getElementById('authMsg');
-      if(pin === CORRECT_PIN){
-        sessionStorage.setItem('bg_admin_ok','yes');
-        document.getElementById('authWrap').style.display='none';
-        document.getElementById('adminWrap').style.display='block';
-        render();
-      }else{
-        msg.textContent='인증번호가 맞지 않아요. 다시 입력해 주세요.';
-      }
+    let connected=false, busy=false;
+    const pinInput=document.getElementById('pinInput'), loginHelp=document.getElementById('loginHelp'), unlockButton=document.getElementById('unlockButton'), authMsg=document.getElementById('authMsg');
+    function updateLogin(){
+      loginHelp.textContent='교사용 인증번호 4자리를 입력하세요.';
+      unlockButton.disabled=!connected||busy; pinInput.disabled=!connected||busy;
+    }
+    async function unlock(){
+      if(!connected||busy)return;
+      if(pinInput.value!=='2026'){authMsg.textContent='인증번호가 올바르지 않습니다.';pinInput.value='';pinInput.focus();return;}
+      busy=true;updateLogin();authMsg.textContent='연결 확인 중...';
+      try{
+        if(!auth.currentUser) await auth.signInAnonymously();
+        document.getElementById('uidValue').value=auth.currentUser.uid;
+        document.getElementById('uidBox').hidden=false;
+        const [snap,init]=await Promise.all([db.ref('privateGames').once('value'),db.ref('initialized').once('value')]);
+        if(!init.val())throw new Error('먼저 Firebase 콘솔에서 초기 데이터 JSON을 가져오세요.');
+        games=Object.values(snap.val()||{});ready=true;dirty=false;
+        document.getElementById('authWrap').style.display='none';document.getElementById('adminWrap').style.display='block';
+        render();status.textContent='서버 연결 완료';authMsg.textContent='';document.getElementById('uidBox').hidden=true;
+      }catch(e){authMsg.textContent='로그인 또는 데이터 읽기 실패: '+e.message;}
+      finally{pinInput.value='';busy=false;updateLogin();}
     }
     function lockAgain(){
-      sessionStorage.removeItem('bg_admin_ok');
-      location.reload();
+      if(dirty&&!confirm('저장하지 않은 변경사항을 버리고 잠글까요?'))return;
+      dirty=false;ready=false;games=[];gameList.replaceChildren();document.getElementById('adminWrap').style.display='none';document.getElementById('authWrap').style.display='block';updateLogin();pinInput.focus();
     }
-    if(sessionStorage.getItem('bg_admin_ok')==='yes'){
-      document.getElementById('authWrap').style.display='none';
-      document.getElementById('adminWrap').style.display='block';
-      render();
+    async function copyUid(){
+      const el=document.getElementById('uidValue');
+      try{await navigator.clipboard.writeText(el.value);authMsg.textContent='UID 복사 완료. 보안 규칙에 등록한 뒤 다시 인증번호를 입력하세요.';}catch(e){el.select();authMsg.textContent='선택된 UID를 직접 복사하세요.';}
     }
-
+    async function connect(){
+      try{
+        firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth();
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        auth.onAuthStateChanged(async user=>{
+          connected=true;
+          if(!user&&ready){ready=false;dirty=false;games=[];gameList.replaceChildren();document.getElementById('adminWrap').style.display='none';document.getElementById('authWrap').style.display='block';}
+          updateLogin();
+        });
+      }catch(e){authMsg.textContent='Firebase 설정 파일을 먼저 확인하세요.';}
+    }
+    pinInput.addEventListener('keydown',e=>{if(e.key==='Enter')unlock();});
+    function markDirty(){dirty=true;status.textContent='저장하지 않은 변경사항이 있어요.';}
+    window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
     function sortGames(){
       games.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     }
@@ -148,7 +173,7 @@
         <section class="game">
           <div class="row" style="justify-content:space-between; align-items:flex-start;">
             <div>
-              <h3>${g.name}</h3>
+              <h3>${escapeHtml(g.name)}</h3>
               ${g.visible ? '<span class="show-badge">학생용 화면에 공개됨</span>' : '<span class="hidden-badge">현재 숨김 상태</span>'}
             </div>
             <button class="danger small" onclick="removeGame(${i})">삭제</button>
@@ -172,7 +197,7 @@
             <input value="${escapeHtml(g.link || '')}" oninput="updateField(${i}, 'link', this.value)" />
           </div>
           <div class="row">
-            <a class="btn secondary small" href="${g.link || '#'}" target="_blank">현재 링크 열기</a>
+            <a class="btn secondary small" href="${escapeHtml(/^https?:\/\//i.test(g.link||'')?g.link:'#')}" target="_blank">현재 링크 열기</a>
           </div>
           <div class="field">
             <label>분류 라벨</label>
@@ -209,10 +234,10 @@
     function escapeHtml(str){
       return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
-    function updateField(i,key,val){ games[i][key]=val; updateStats(); }
-    function setVisible(i,val){ games[i].visible = val; render(); }
-    function hideAll(){ games.forEach(g=>g.visible=false); render(); }
-    function showAll(){ games.forEach(g=>g.visible=true); render(); }
+    function updateField(i,key,val){ games[i][key]=val; markDirty(); updateStats(); }
+    function setVisible(i,val){ games[i].visible = val; markDirty(); render(); }
+    function hideAll(){ games.forEach(g=>g.visible=false); markDirty(); render(); }
+    function showAll(){ games.forEach(g=>g.visible=true); markDirty(); render(); }
     function addGame(){
       games.push({
         name:'새 보드게임',
@@ -226,23 +251,24 @@
         visible:false,
         bg:'linear-gradient(135deg,#ffd66f,#ff9fcf,#8fe5ff)'
       });
-      render();
+      markDirty(); render();
     }
     function removeGame(i){
       if(confirm('이 보드게임을 목록에서 삭제할까요?')){
-        games.splice(i,1); render();
+        games.splice(i,1); markDirty(); render();
       }
     }
-    function downloadGames(){
-      sortGames();
-      const text = 'window.BOARD_GAMES = ' + JSON.stringify(games, null, 2) + ';\n';
-      const blob = new Blob([text], {type:'application/javascript'});
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'games.js';
-      a.click();
-      URL.revokeObjectURL(a.href);
+    async function saveGames(){
+      if(!ready)return;
+      if(games.some(g=>!g.name.trim()||!/^https?:\/\//i.test(g.link||''))){status.textContent='게임 이름과 http/https 영상 주소를 확인하세요.';return;}
+      const all={}, pub={};
+      games.forEach((g,i)=>{const key='g'+String(i).padStart(3,'0');all[key]=g;if(g.visible)pub[key]=g;});
+      // Keep a marker so an intentionally empty private list is not treated as uninitialized.
+      const controls=[...document.querySelectorAll('#adminWrap button,#adminWrap input,#adminWrap textarea,#adminWrap select')];controls.forEach(c=>c.disabled=true);
+      try{status.textContent='저장 중…';await db.ref().update({privateGames:all,publicGames:pub,initialized:true});dirty=false;status.textContent='저장 완료! 학생 화면에 실시간 반영되었습니다.';}
+      catch(e){status.textContent='저장 실패: 인터넷 연결 또는 데이터베이스 보안 규칙을 확인하세요.';}finally{controls.forEach(c=>c.disabled=false);}
     }
+    connect();
   </script>
 </body>
 </html>
